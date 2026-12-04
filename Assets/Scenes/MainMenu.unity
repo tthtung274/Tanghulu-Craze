@@ -863,6 +863,7 @@ GameObject:
   - component: {fileID: 188149316}
   - component: {fileID: 188149315}
   - component: {fileID: 188149318}
+  - component: {fileID: 188149319}
   m_Layer: 5
   m_Name: Level20
   m_TagString: Untagged
@@ -988,6 +989,20 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ButtonClickEffect
   pressedScale: 0.9
   animationSpeed: 15
+--- !u!114 &188149319
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 188149313}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 534f19b62d082e04a87ffad0a7f17980, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ButtonSound
+  clickSound: {fileID: 8300000, guid: b8a235238a5abfd408585e4f8565650a, type: 3}
+  volume: 1
 --- !u!1 &256039472
 GameObject:
   m_ObjectHideFlags: 0
@@ -1043,6 +1058,9 @@ MonoBehaviour:
   onSprite: {fileID: 21300000, guid: da035cabcec8a004093274bec8c0b151, type: 3}
   offSprite: {fileID: 21300000, guid: 1dada03e58127444d8166c139b008f33, type: 3}
   slideSpeed: 10
+  OnValueChanged:
+    m_PersistentCalls:
+      m_Calls: []
 --- !u!1 &299177834
 GameObject:
   m_ObjectHideFlags: 0
@@ -1130,6 +1148,7 @@ GameObject:
   - component: {fileID: 299813748}
   - component: {fileID: 299813747}
   - component: {fileID: 299813746}
+  - component: {fileID: 299813749}
   m_Layer: 5
   m_Name: Coin
   m_TagString: Untagged
@@ -1240,6 +1259,164 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 299813744}
   m_CullTransparentMesh: 1
+--- !u!114 &299813749
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 299813744}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 534f19b62d082e04a87ffad0a7f17980, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ButtonSound
+  clickSound: {fileID: 8300000, guid: b8a235238a5abfd408585e4f8565650a, type: 3}
+  volume: 1
+--- !u!1 &306973153
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 306973154}
+  - component: {fileID: 306973156}
+  - component: {fileID: 306973155}
+  m_Layer: 0
+  m_Name: MusicManager
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &306973154
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 306973153}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1507616974}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &306973155
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 306973153}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9bedb05a06d0b4a46846a31feae4605e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::MusicManager
+  backgroundMusic: {fileID: 8300000, guid: a5f395f5610b7f64a8b9f645cc7b4e82, type: 3}
+  volume: 1
+--- !u!82 &306973156
+AudioSource:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 306973153}
+  m_Enabled: 1
+  serializedVersion: 4
+  OutputAudioMixerGroup: {fileID: 0}
+  m_audioClip: {fileID: 0}
+  m_Resource: {fileID: 8300000, guid: a5f395f5610b7f64a8b9f645cc7b4e82, type: 3}
+  m_PlayOnAwake: 1
+  m_Volume: 1
+  m_Pitch: 1
+  Loop: 0
+  Mute: 0
+  Spatialize: 0
+  SpatializePostEffects: 0
+  Priority: 128
+  DopplerLevel: 1
+  MinDistance: 1
+  MaxDistance: 500
+  Pan2D: 0
+  rolloffMode: 0
+  BypassEffects: 0
+  BypassListenerEffects: 0
+  BypassReverbZones: 0
+  rolloffCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    - serializedVersion: 3
+      time: 1
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  panLevelCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  spreadCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  reverbZoneMixCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
 --- !u!1 &318111738
 GameObject:
   m_ObjectHideFlags: 0
@@ -1342,7 +1519,7 @@ RectTransform:
   m_GameObject: {fileID: 340924072}
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalScale: {x: 1.2, y: 1.2, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 2048779880}
@@ -1372,7 +1549,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 21300000, guid: 72010b51aa65dd04dbbc26b7abff994f, type: 2}
+  m_Sprite: {fileID: 21300000, guid: ed8759b6d6f7ed848a96622cc41e226c, type: 3}
   m_Type: 0
   m_PreserveAspect: 0
   m_FillCenter: 1
@@ -1403,6 +1580,7 @@ GameObject:
   - component: {fileID: 347487179}
   - component: {fileID: 347487178}
   - component: {fileID: 347487181}
+  - component: {fileID: 347487182}
   m_Layer: 5
   m_Name: Level10
   m_TagString: Untagged
@@ -1528,6 +1706,20 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ButtonClickEffect
   pressedScale: 0.9
   animationSpeed: 15
+--- !u!114 &347487182
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 347487176}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 534f19b62d082e04a87ffad0a7f17980, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ButtonSound
+  clickSound: {fileID: 8300000, guid: b8a235238a5abfd408585e4f8565650a, type: 3}
+  volume: 1
 --- !u!1 &354664106
 GameObject:
   m_ObjectHideFlags: 0
@@ -1968,6 +2160,8 @@ GameObject:
   - component: {fileID: 432981005}
   - component: {fileID: 432981007}
   - component: {fileID: 432981006}
+  - component: {fileID: 432981009}
+  - component: {fileID: 432981008}
   m_Layer: 5
   m_Name: Avatar
   m_TagString: Untagged
@@ -2032,6 +2226,64 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 432981004}
   m_CullTransparentMesh: 1
+--- !u!114 &432981008
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 432981004}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 534f19b62d082e04a87ffad0a7f17980, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ButtonSound
+  clickSound: {fileID: 8300000, guid: b8a235238a5abfd408585e4f8565650a, type: 3}
+  volume: 1
+--- !u!114 &432981009
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 432981004}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e29b1a8efbd4b44bb3f3716e73f07ff, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Button
+  m_Navigation:
+    m_Mode: 3
+    m_WrapAround: 0
+    m_SelectOnUp: {fileID: 0}
+    m_SelectOnDown: {fileID: 0}
+    m_SelectOnLeft: {fileID: 0}
+    m_SelectOnRight: {fileID: 0}
+  m_Transition: 1
+  m_Colors:
+    m_NormalColor: {r: 1, g: 1, b: 1, a: 1}
+    m_HighlightedColor: {r: 0.9607843, g: 0.9607843, b: 0.9607843, a: 1}
+    m_PressedColor: {r: 0.78431374, g: 0.78431374, b: 0.78431374, a: 1}
+    m_SelectedColor: {r: 0.9607843, g: 0.9607843, b: 0.9607843, a: 1}
+    m_DisabledColor: {r: 0.78431374, g: 0.78431374, b: 0.78431374, a: 0.5019608}
+    m_ColorMultiplier: 1
+    m_FadeDuration: 0.1
+  m_SpriteState:
+    m_HighlightedSprite: {fileID: 0}
+    m_PressedSprite: {fileID: 0}
+    m_SelectedSprite: {fileID: 0}
+    m_DisabledSprite: {fileID: 0}
+  m_AnimationTriggers:
+    m_NormalTrigger: Normal
+    m_HighlightedTrigger: Highlighted
+    m_PressedTrigger: Pressed
+    m_SelectedTrigger: Selected
+    m_DisabledTrigger: Disabled
+  m_Interactable: 1
+  m_TargetGraphic: {fileID: 432981006}
+  m_OnClick:
+    m_PersistentCalls:
+      m_Calls: []
 --- !u!1 &443535986
 GameObject:
   m_ObjectHideFlags: 0
@@ -4116,6 +4368,9 @@ MonoBehaviour:
   onSprite: {fileID: 21300000, guid: da035cabcec8a004093274bec8c0b151, type: 3}
   offSprite: {fileID: 21300000, guid: 1dada03e58127444d8166c139b008f33, type: 3}
   slideSpeed: 10
+  OnValueChanged:
+    m_PersistentCalls:
+      m_Calls: []
 --- !u!1 &977993122
 GameObject:
   m_ObjectHideFlags: 0
@@ -4346,6 +4601,7 @@ GameObject:
   - component: {fileID: 1023158721}
   - component: {fileID: 1023158722}
   - component: {fileID: 1023158723}
+  - component: {fileID: 1023158724}
   m_Layer: 5
   m_Name: BtnPlay
   m_TagString: Untagged
@@ -4513,6 +4769,20 @@ MonoBehaviour:
   buttonText: {fileID: 987250288}
   levelPrefix: "C\u1EA5p \u0111\u1ED9 "
   defaultText: Play
+--- !u!114 &1023158724
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1023158716}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 534f19b62d082e04a87ffad0a7f17980, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ButtonSound
+  clickSound: {fileID: 8300000, guid: b8a235238a5abfd408585e4f8565650a, type: 3}
+  volume: 1
 --- !u!1 &1031856162
 GameObject:
   m_ObjectHideFlags: 0
@@ -5608,6 +5878,52 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1123834613}
   m_CullTransparentMesh: 1
+--- !u!1 &1154307211
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1154307212}
+  - component: {fileID: 1154307213}
+  m_Layer: 0
+  m_Name: AudioSettingsManager
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1154307212
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1154307211}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1507616974}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1154307213
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1154307211}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: faaf3a8cb7221d744bf4ae6493eddc7a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::AudioSettingsManager
+  musicToggle: {fileID: 971509721}
+  soundToggle: {fileID: 256039474}
 --- !u!1 &1175230942
 GameObject:
   m_ObjectHideFlags: 0
@@ -5833,6 +6149,7 @@ GameObject:
   - component: {fileID: 1258844123}
   - component: {fileID: 1258844122}
   - component: {fileID: 1258844125}
+  - component: {fileID: 1258844126}
   m_Layer: 5
   m_Name: BtnClose
   m_TagString: Untagged
@@ -5967,6 +6284,20 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ButtonClickEffect
   pressedScale: 0.9
   animationSpeed: 15
+--- !u!114 &1258844126
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1258844120}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 534f19b62d082e04a87ffad0a7f17980, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ButtonSound
+  clickSound: {fileID: 8300000, guid: b8a235238a5abfd408585e4f8565650a, type: 3}
+  volume: 1
 --- !u!1 &1258909409
 GameObject:
   m_ObjectHideFlags: 0
@@ -6116,6 +6447,7 @@ GameObject:
   - component: {fileID: 1259313592}
   - component: {fileID: 1259313591}
   - component: {fileID: 1259313590}
+  - component: {fileID: 1259313593}
   m_Layer: 5
   m_Name: Language
   m_TagString: Untagged
@@ -6225,6 +6557,20 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1259313588}
   m_CullTransparentMesh: 1
+--- !u!114 &1259313593
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1259313588}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 534f19b62d082e04a87ffad0a7f17980, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ButtonSound
+  clickSound: {fileID: 8300000, guid: b8a235238a5abfd408585e4f8565650a, type: 3}
+  volume: 1
 --- !u!1 &1273569948
 GameObject:
   m_ObjectHideFlags: 0
@@ -6238,6 +6584,7 @@ GameObject:
   - component: {fileID: 1273569951}
   - component: {fileID: 1273569950}
   - component: {fileID: 1273569953}
+  - component: {fileID: 1273569954}
   m_Layer: 5
   m_Name: Gift
   m_TagString: Untagged
@@ -6363,6 +6710,20 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ButtonClickEffect
   pressedScale: 0.9
   animationSpeed: 15
+--- !u!114 &1273569954
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1273569948}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 534f19b62d082e04a87ffad0a7f17980, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ButtonSound
+  clickSound: {fileID: 8300000, guid: b8a235238a5abfd408585e4f8565650a, type: 3}
+  volume: 1
 --- !u!1 &1290703031
 GameObject:
   m_ObjectHideFlags: 0
@@ -6415,6 +6776,7 @@ GameObject:
   - component: {fileID: 1294060955}
   - component: {fileID: 1294060954}
   - component: {fileID: 1294060953}
+  - component: {fileID: 1294060956}
   m_Layer: 5
   m_Name: Border
   m_TagString: Untagged
@@ -6535,6 +6897,20 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1294060951}
   m_CullTransparentMesh: 1
+--- !u!114 &1294060956
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1294060951}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 534f19b62d082e04a87ffad0a7f17980, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ButtonSound
+  clickSound: {fileID: 8300000, guid: b8a235238a5abfd408585e4f8565650a, type: 3}
+  volume: 1
 --- !u!1 &1366973991
 GameObject:
   m_ObjectHideFlags: 0
@@ -7351,6 +7727,8 @@ Transform:
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 181858194}
+  - {fileID: 306973154}
+  - {fileID: 1154307212}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1525323236
@@ -7596,6 +7974,7 @@ GameObject:
   - component: {fileID: 1664876220}
   - component: {fileID: 1664876219}
   - component: {fileID: 1664876222}
+  - component: {fileID: 1664876223}
   m_Layer: 5
   m_Name: BtnSetting
   m_TagString: Untagged
@@ -7730,6 +8109,20 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ButtonClickEffect
   pressedScale: 0.9
   animationSpeed: 15
+--- !u!114 &1664876223
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1664876217}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 534f19b62d082e04a87ffad0a7f17980, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ButtonSound
+  clickSound: {fileID: 8300000, guid: b8a235238a5abfd408585e4f8565650a, type: 3}
+  volume: 1
 --- !u!1 &1676588353
 GameObject:
   m_ObjectHideFlags: 0
@@ -7969,7 +8362,7 @@ RectTransform:
   m_GameObject: {fileID: 1683432926}
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalScale: {x: 1.6, y: 1.6, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 1573455787}
@@ -7999,7 +8392,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 21300000, guid: 32bd2732511cd39439fe66f6dc1d9717, type: 2}
+  m_Sprite: {fileID: 21300000, guid: cc949a9a968ea36468edb54d3b22b7fd, type: 3}
   m_Type: 0
   m_PreserveAspect: 0
   m_FillCenter: 1
@@ -8105,6 +8498,7 @@ GameObject:
   - component: {fileID: 1694377002}
   - component: {fileID: 1694377001}
   - component: {fileID: 1694377004}
+  - component: {fileID: 1694377005}
   m_Layer: 5
   m_Name: BtnClose
   m_TagString: Untagged
@@ -8239,6 +8633,20 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ButtonClickEffect
   pressedScale: 0.9
   animationSpeed: 15
+--- !u!114 &1694377005
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1694376999}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 534f19b62d082e04a87ffad0a7f17980, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ButtonSound
+  clickSound: {fileID: 8300000, guid: b8a235238a5abfd408585e4f8565650a, type: 3}
+  volume: 1
 --- !u!1 &1717203458
 GameObject:
   m_ObjectHideFlags: 0
@@ -8914,6 +9322,7 @@ GameObject:
   - component: {fileID: 1808703863}
   - component: {fileID: 1808703862}
   - component: {fileID: 1808703865}
+  - component: {fileID: 1808703866}
   m_Layer: 5
   m_Name: ADS
   m_TagString: Untagged
@@ -9038,6 +9447,20 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ButtonClickEffect
   pressedScale: 0.9
   animationSpeed: 15
+--- !u!114 &1808703866
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1808703860}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 534f19b62d082e04a87ffad0a7f17980, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ButtonSound
+  clickSound: {fileID: 8300000, guid: b8a235238a5abfd408585e4f8565650a, type: 3}
+  volume: 1
 --- !u!1 &1814315734
 GameObject:
   m_ObjectHideFlags: 0
@@ -9050,6 +9473,7 @@ GameObject:
   - component: {fileID: 1814315738}
   - component: {fileID: 1814315737}
   - component: {fileID: 1814315736}
+  - component: {fileID: 1814315739}
   m_Layer: 5
   m_Name: Heard
   m_TagString: Untagged
@@ -9160,6 +9584,20 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1814315734}
   m_CullTransparentMesh: 1
+--- !u!114 &1814315739
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1814315734}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 534f19b62d082e04a87ffad0a7f17980, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ButtonSound
+  clickSound: {fileID: 8300000, guid: b8a235238a5abfd408585e4f8565650a, type: 3}
+  volume: 1
 --- !u!1 &1818432591
 GameObject:
   m_ObjectHideFlags: 0
@@ -9381,7 +9819,6 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 1901242664}
-  - component: {fileID: 1901242665}
   m_Layer: 5
   m_Name: SettingsPopup
   m_TagString: Untagged
@@ -9417,18 +9854,6 @@ RectTransform:
   m_AnchoredPosition: {x: 0, y: 0}
   m_SizeDelta: {x: 980, y: 1820}
   m_Pivot: {x: 0.5, y: 0.5}
---- !u!114 &1901242665
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1901242663}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: affbb158373a63b4090c556461c685bf, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SettingsPopup
 --- !u!1 &1908615592
 GameObject:
   m_ObjectHideFlags: 0
