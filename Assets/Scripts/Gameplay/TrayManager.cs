@@ -1,4 +1,5 @@
-﻿using System.Collections.Generic;
+﻿
+using System.Collections.Generic;
 using UnityEngine;
 
 public class TrayManager : MonoBehaviour
@@ -16,13 +17,14 @@ public class TrayManager : MonoBehaviour
         if (!allEmpty && !allSame)
             return;
 
-        // Capture food type BEFORE clearing (needed for obstacle unlock)
         string eatenFoodId = null;
+
         if (!allEmpty && allSame)
         {
-            Sprite s = traySlots[0].GetSprite();
-            if (s != null)
-                eatenFoodId = GetFoodIdFromSprite(s);
+            Sprite sprite = traySlots[0].GetSprite();
+
+            if (sprite != null)
+                eatenFoodId = GetFoodIdFromSprite(sprite);
         }
 
         ClearTray();
@@ -30,14 +32,13 @@ public class TrayManager : MonoBehaviour
 
         if (!allEmpty && allSame)
         {
-            // Update steps
             if (ScoreManager.Instance != null)
                 ScoreManager.Instance.AddStep();
 
-            // Notify LevelLoader to check FoodLock obstacles
             if (!string.IsNullOrEmpty(eatenFoodId))
             {
                 LevelLoader loader = FindObjectOfType<LevelLoader>();
+
                 if (loader != null)
                     loader.OnFoodEaten(eatenFoodId);
             }
@@ -51,12 +52,14 @@ public class TrayManager : MonoBehaviour
             if (!slot.IsEmpty())
                 return false;
         }
+
         return true;
     }
 
     bool IsAllSame()
     {
         Sprite firstSprite = traySlots[0].GetSprite();
+
         if (firstSprite == null)
             return false;
 
@@ -65,6 +68,7 @@ public class TrayManager : MonoBehaviour
             if (traySlots[i].GetSprite() != firstSprite)
                 return false;
         }
+
         return true;
     }
 
@@ -77,47 +81,97 @@ public class TrayManager : MonoBehaviour
     void PullTopPlateContainer()
     {
         Transform plateCol = transform.Find("PlateCol");
-        if (plateCol == null) return;
-        if (plateCol.childCount == 0) return;
 
-        Transform topContainer = plateCol.GetChild(plateCol.childCount - 1);
+        if (plateCol == null || plateCol.childCount == 0)
+            return;
+
+        Transform topContainer = null;
+        int highestOrder = int.MinValue;
+
+        // Find the visually topmost PlateContainer.
+        foreach (Transform container in plateCol)
+        {
+            if (!container.gameObject.activeInHierarchy)
+                continue;
+
+            SpriteRenderer[] renderers =
+                container.GetComponentsInChildren<SpriteRenderer>(true);
+
+            int containerOrder = int.MinValue;
+
+            foreach (SpriteRenderer sr in renderers)
+            {
+                if (sr == null || !sr.enabled)
+                    continue;
+
+                if (sr.sortingOrder > containerOrder)
+                    containerOrder = sr.sortingOrder;
+            }
+
+            if (containerOrder > highestOrder)
+            {
+                highestOrder = containerOrder;
+                topContainer = container;
+            }
+        }
+
+        if (topContainer == null)
+            return;
 
         List<Transform> plateFoods = new();
-        foreach (Transform child in topContainer.GetComponentsInChildren<Transform>(true))
+
+        foreach (Transform child in
+                 topContainer.GetComponentsInChildren<Transform>(true))
         {
             if (child.name == "PlateFood")
                 plateFoods.Add(child);
         }
-        plateFoods.Sort((a, b) => a.localPosition.y.CompareTo(b.localPosition.y));
+
+        plateFoods.Sort(
+            (a, b) => a.localPosition.y.CompareTo(b.localPosition.y)
+        );
 
         for (int i = 0; i < traySlots.Count; i++)
         {
             Sprite sprite = null;
+
             if (i < plateFoods.Count && plateFoods[i].childCount > 0)
             {
-                SpriteRenderer sr = plateFoods[i].GetChild(0).GetComponent<SpriteRenderer>();
+                SpriteRenderer sr =
+                    plateFoods[i].GetChild(0).GetComponent<SpriteRenderer>();
+
                 if (sr != null && sr.enabled)
                     sprite = sr.sprite;
             }
+
             traySlots[i].SetSprite(sprite);
         }
 
+        Debug.Log(
+            $"[TrayManager] Pulled Plate: {topContainer.name}, " +
+            $"SortingOrder={highestOrder}, " +
+            $"Remaining={plateCol.childCount - 1}"
+        );
+
+        // Disable immediately to prevent duplicate selection
+        // before Destroy is processed at the end of the frame.
+        topContainer.gameObject.SetActive(false);
         Destroy(topContainer.gameObject);
     }
 
-    // ---------------------------------------------------------------
-    // Helper: reverse-lookup food ID string from Sprite via LevelLoader
-    // ---------------------------------------------------------------
     private string GetFoodIdFromSprite(Sprite sprite)
     {
         LevelLoader loader = FindObjectOfType<LevelLoader>();
-        if (loader == null || loader.foodSprites == null) return null;
+
+        if (loader == null || loader.foodSprites == null)
+            return null;
 
         for (int i = 0; i < loader.foodSprites.Length; i++)
         {
             if (loader.foodSprites[i] == sprite)
                 return (i + 1).ToString();
         }
+
         return null;
     }
 }

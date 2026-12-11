@@ -195,6 +195,7 @@ public class LevelLoader : MonoBehaviour
         }
     }
 
+
     void SetupFoodLock(ObstacleData obs, LevelData data)
     {
         if (foodLockPrefab == null)
@@ -204,6 +205,7 @@ public class LevelLoader : MonoBehaviour
         }
 
         Transform trayTransform = GetTrayTransformByLayoutPosition(obs.layout, data);
+
         if (trayTransform == null)
         {
             Debug.LogWarning($"Không tìm thấy tray tại layout position {obs.layout}");
@@ -215,26 +217,39 @@ public class LevelLoader : MonoBehaviour
         lockGO.SetActive(true);
 
         Sprite foodSprite = null;
+
         if (!string.IsNullOrEmpty(obs.FoodLockImg) &&
             int.TryParse(obs.FoodLockImg, out int foodId) &&
-            foodMap.ContainsKey(foodId))
+            foodMap.TryGetValue(foodId, out Sprite foundSprite))
         {
-            foodSprite = foodMap[foodId];
-            SpriteRenderer sr = lockGO.GetComponentInChildren<SpriteRenderer>();
-            if (sr != null)
-            {
-                sr.sprite = foodSprite;
-                sr.enabled = true;
-            }
+            foodSprite = foundSprite;
+        }
+        else
+        {
+            Debug.LogWarning($"FoodLock: Không tìm thấy sprite cho FoodID={obs.FoodLockImg}");
         }
 
         FoodLockController controller = lockGO.GetComponent<FoodLockController>();
+
         if (controller != null)
+        {
             controller.Init(obs.FoodLockImg, foodSprite);
 
+            Debug.Log(
+                $"[FoodLock] Layout={obs.layout}, " +
+                $"FoodID={obs.FoodLockImg}, " +
+                $"Sprite={(foodSprite != null ? foodSprite.name : "NULL")}, " +
+                $"Renderer={(controller.foodImageRenderer != null ? controller.foodImageRenderer.name : "NULL")}"
+            );
+        }
+        else
+        {
+            Debug.LogError($"FoodLockController không tồn tại tại layout={obs.layout}");
+        }
+
         activeFoodLocks[obs.layout] = lockGO;
-        Debug.Log($"FoodLock spawned at layout position {obs.layout}, img={obs.FoodLockImg}");
     }
+
 
     // THÊM MỚI: Setup Hard Lock
     void SetupHardLock(ObstacleData obs, LevelData data)

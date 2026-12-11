@@ -137,7 +137,7 @@ SpriteRenderer:
   m_SortingLayer: 0
   m_SortingOrder: 13
   m_MaskInteraction: 0
-  m_Sprite: {fileID: 21300000, guid: acb49d12ae56a8a449c9dd888ac8b639, type: 3}
+  m_Sprite: {fileID: 21300000, guid: 9893df5c7597ad84a9d764f497a2bea3, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
   m_FlipY: 0
@@ -228,7 +228,7 @@ SpriteRenderer:
   m_SortingLayer: 0
   m_SortingOrder: 10
   m_MaskInteraction: 0
-  m_Sprite: {fileID: 21300000, guid: 98d06ba7165e14f4189869942d0eed06, type: 3}
+  m_Sprite: {fileID: 21300000, guid: 683a7c0fde1cdb645af0169436e0e0a6, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
   m_FlipY: 0
@@ -349,6 +349,10 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4201881123566297456, guid: 9ade0fbe1db129a47b823b4e50a363ae, type: 3}
       propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5490942623057350982, guid: 9ade0fbe1db129a47b823b4e50a363ae, type: 3}
+      propertyPath: m_IsActive
       value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 6772344479605186660, guid: 9ade0fbe1db129a47b823b4e50a363ae, type: 3}
@@ -537,6 +541,10 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 8461498289808786870, guid: 0fffefbfc0a37a549b6cc56798cc4136, type: 3}
       propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8555299551345260353, guid: 0fffefbfc0a37a549b6cc56798cc4136, type: 3}
+      propertyPath: m_IsActive
       value: 0
       objectReference: {fileID: 0}
     m_RemovedComponents: []
