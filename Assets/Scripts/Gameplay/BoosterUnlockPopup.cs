@@ -233,13 +233,14 @@ public class BoosterUnlockPopup : MonoBehaviour
     private void RefreshLocalizedContent()
     {
         if (gotItButtonText != null)
-            gotItButtonText.text = "Đã hiểu";
+            gotItButtonText.text = LanguageManager.GetLocalizedText("Got it", "Đã hiểu");
 
         if (currentBoosterIndex < 0 || currentBoosterIndex >= 4) return;
 
         if (titleText != null)
             titleText.text = LanguageManager.GetLocalizedText(
                 EnglishNames[currentBoosterIndex], VietnameseNames[currentBoosterIndex]);
+
         if (descriptionText != null)
             descriptionText.text = LanguageManager.GetLocalizedText(
                 EnglishDescriptions[currentBoosterIndex], VietnameseDescriptions[currentBoosterIndex]);
