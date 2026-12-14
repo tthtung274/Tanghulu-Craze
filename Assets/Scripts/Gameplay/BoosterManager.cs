@@ -1,8 +1,9 @@
-﻿using TMPro;
-using UnityEngine;
-using UnityEngine.UI;
+﻿using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
 
 public class BoosterManager : MonoBehaviour
 {
@@ -36,41 +37,251 @@ public class BoosterManager : MonoBehaviour
     [Header("References")]
     [SerializeField] private LevelLoader levelLoader;
     [SerializeField] private ScoreManager scoreManager;
+    [SerializeField] private Camera gameCamera;
+    [SerializeField] private ShipperManager shipperManager;
 
-    private int booster1;
-    private int booster2;
-    private int booster3;
-    private int booster4;
+    [Header("Booster unlock tutorial (optional)")]
+    [SerializeField] private BoosterUnlockPopup boosterUnlockPopup;
+    private int lastUnlockCheckLevel = -1;
 
+    [Header("Effects")]
+    [SerializeField] private float highlightDuration = 0.45f;
+    [SerializeField] private float highlightScale = 1.2f;
+
+    private int booster1, booster2, booster3, booster4;
     private const string Booster1Key = "Booster1";
     private const string Booster2Key = "Booster2";
     private const string Booster3Key = "Booster3";
     private const string Booster4Key = "Booster4";
 
-    // Level booster availability
-    private bool hasRandomTripleClear = false;
-    private bool hasShuffle = false;
-    private bool hasFoodPurge = false;
-    private bool hasFlameBooster = false;
+    private bool hasRandomTripleClear, hasShuffle, hasFoodPurge, hasFlameBooster;
+    public bool IsTargeting => pendingTarget != 0;
+    private bool isBusy;
+    private int pendingTarget; // 0 = none, 3 = purge, 4 = flame
+    private int targetCanStartOnFrame;
+
+    private class FoodItemInfo
+    {
+        public TrayFoodSlot slot;
+        public SpriteRenderer spriteRenderer;
+        public TrayManager tray;
+        public Sprite Sprite => slot != null ? slot.GetSprite() :
+            spriteRenderer != null ? spriteRenderer.sprite : null;
+
+        public void SetSprite(Sprite sprite)
+        {
+            if (slot != null) slot.SetSprite(sprite);
+            else if (spriteRenderer != null)
+            {
+                spriteRenderer.sprite = sprite;
+                spriteRenderer.enabled = sprite != null;
+            }
+        }
+    }
 
     private void Start()
     {
         LoadBoosterData();
+        CheckNewUnlocks();
         RefreshUI();
+        RefreshAvailability();
     }
 
     private void Update()
     {
-        UpdateBoosterUnlockByLevel();
-        UpdateBoosterAvailabilityByMap();
+        CheckNewUnlocks();
+        RefreshAvailability();
+        if (pendingTarget == 0 || isBusy || Time.frameCount < targetCanStartOnFrame) return;
+
+        // Supports the legacy Input API (mouse on PC, touch on mobile/WebGL).
+        Vector2 pointer;
+        if (!TryGetPointerDown(out pointer)) return;
+        if (gameCamera == null) gameCamera = Camera.main;
+        if (gameCamera == null) return;
+
+        Vector3 worldPoint = gameCamera.ScreenToWorldPoint(
+            new Vector3(pointer.x, pointer.y, Mathf.Abs(gameCamera.transform.position.z)));
+        TrySelectTarget(worldPoint);
+    }
+
+    private bool TryGetPointerDown(out Vector2 screenPoint)
+    {
+        if (Input.touchCount > 0)
+        {
+            Touch touch = Input.GetTouch(0);
+            if (touch.phase == TouchPhase.Began)
+            {
+                screenPoint = touch.position;
+                return true;
+            }
+        }
+        else if (Input.GetMouseButtonDown(0))
+        {
+            screenPoint = Input.mousePosition;
+            return true;
+        }
+        screenPoint = Vector2.zero;
+        return false;
+    }
+
+    // No new Collider2D is required: locate food using the visible sprite bounds.
+    private void TrySelectTarget(Vector3 worldPoint)
+    {
+        TrayFoodSlot bestSlot = null;
+        float bestDistance = float.PositiveInfinity;
+        foreach (TrayFoodSlot slot in FindObjectsOfType<TrayFoodSlot>())
+        {
+            if (slot == null || slot.IsEmpty() || IsSlotBlockedByLock(slot)) continue;
+            if (slot.foodRenderer == null || !slot.foodRenderer.bounds.Contains(worldPoint)) continue;
+
+            float distance = (slot.foodRenderer.bounds.center - worldPoint).sqrMagnitude;
+            if (distance < bestDistance)
+            {
+                bestDistance = distance;
+                bestSlot = slot;
+            }
+        }
+        if (bestSlot != null) SelectBoosterTarget(bestSlot);
+    }
+
+    // Also callable directly from a food click/drag script if desired.
+    public void SelectBoosterTarget(TrayFoodSlot selectedSlot)
+    {
+        if (pendingTarget == 0 || isBusy || selectedSlot == null || selectedSlot.IsEmpty()) return;
+        if (IsSlotBlockedByLock(selectedSlot))
+        {
+            Debug.Log("[Booster] This tray is locked.");
+            return;
+        }
+
+        int booster = pendingTarget;
+        pendingTarget = 0;
+        if (booster == 3) StartCoroutine(UseFoodPurge(selectedSlot.GetSprite()));
+        // Booster 4 no longer uses food targeting.
+    }
+
+    public void CancelTargetSelection()
+    {
+        pendingTarget = 0;
+        Debug.Log("[Booster] Target selection cancelled.");
     }
 
     private void LoadBoosterData()
     {
-        booster1 = PlayerPrefs.GetInt(Booster1Key, 1);
-        booster2 = PlayerPrefs.GetInt(Booster2Key, 1);
-        booster3 = PlayerPrefs.GetInt(Booster3Key, 1);
-        booster4 = PlayerPrefs.GetInt(Booster4Key, 1);
+        booster1 = PlayerPrefs.GetInt(Booster1Key, 0);
+        booster2 = PlayerPrefs.GetInt(Booster2Key, 0);
+        booster3 = PlayerPrefs.GetInt(Booster3Key, 0);
+        booster4 = PlayerPrefs.GetInt(Booster4Key, 0);
+    }
+
+    // Check every frame so tutorials can retry if the popup becomes available later.
+    // Reward keys prevent duplicate grants.
+    private int lastLoggedUnlockLevel = -1;
+    private int lastLoggedBoosterUiLevel = -1;
+
+    private void CheckNewUnlocks()
+    {
+        int level = GetLevelFromText();
+
+        if (level != lastLoggedUnlockLevel)
+        {
+            lastLoggedUnlockLevel = level;
+            Debug.Log(
+                $"[BOOSTER CHECK] Level={level} | LevelLoader={(levelLoader != null ? levelLoader.currentLevel.ToString() : "NULL")} | " +
+                $"Popup={(boosterUnlockPopup != null ? boosterUnlockPopup.name : "NULL")} | " +
+                $"Counts=({booster1},{booster2},{booster3},{booster4}) | " +
+                $"GrantFlags=({PlayerPrefs.GetInt("BoosterUnlockGrantedV2_1", 0)}," +
+                $"{PlayerPrefs.GetInt("BoosterUnlockGrantedV2_2", 0)}," +
+                $"{PlayerPrefs.GetInt("BoosterUnlockGrantedV2_3", 0)}," +
+                $"{PlayerPrefs.GetInt("BoosterUnlockGrantedV2_4", 0)}) | " +
+                $"TutorialFlags=({PlayerPrefs.GetInt("BoosterTutorialShownV2_1", 0)}," +
+                $"{PlayerPrefs.GetInt("BoosterTutorialShownV2_2", 0)}," +
+                $"{PlayerPrefs.GetInt("BoosterTutorialShownV2_3", 0)}," +
+                $"{PlayerPrefs.GetInt("BoosterTutorialShownV2_4", 0)})", this);
+        }
+
+        bool changed = false;
+        changed |= UnlockAtLevel(1, 3, level);
+        changed |= UnlockAtLevel(2, 6, level);
+        changed |= UnlockAtLevel(3, 10, level);
+        changed |= UnlockAtLevel(4, 16, level);
+
+        if (changed) SaveBoosterData();
+        RefreshUI();
+
+        if ((level == 10 || level == 16) && level != lastLoggedBoosterUiLevel)
+        {
+            lastLoggedBoosterUiLevel = level;
+            Debug.Log(
+                $"[BOOSTER UI CHECK] Level={level} | Counts=({booster1},{booster2},{booster3},{booster4}) | " +
+                $"Unlocked3={level >= 10} | Unlocked4={level >= 16} | " +
+                $"MapHas3={hasFoodPurge} | MapHas4={hasFlameBooster} | " +
+                $"Disable3={(disable3 != null && disable3.gameObject.activeSelf)} | " +
+                $"Disable4={(disable4 != null && disable4.gameObject.activeSelf)} | " +
+                $"Number3={(number3 != null && number3.activeSelf)} | Number4={(number4 != null && number4.activeSelf)} | " +
+                $"Text3={(boosterText3 != null ? boosterText3.text : "NULL")} | Text4={(boosterText4 != null ? boosterText4.text : "NULL")}", this);
+        }
+    }
+
+    private bool UnlockAtLevel(int index, int unlockLevel, int currentLevel)
+    {
+        if (currentLevel != unlockLevel) return false;
+
+        // V2 keys intentionally ignore stale flags written by earlier buggy versions.
+        // This prevents Booster 3/4 from being considered already granted/shown
+        // when the old >= check marked them before their actual unlock levels.
+        string grantKey = "BoosterUnlockGrantedV2_" + index;
+        string tutorialKey = "BoosterTutorialShownV2_" + index;
+        bool changed = false;
+
+        if (PlayerPrefs.GetInt(grantKey, 0) != 1)
+        {
+            switch (index)
+            {
+                case 1: booster1 = 3; break;
+                case 2: booster2 = 3; break;
+                case 3: booster3 = 3; break;
+                case 4: booster4 = 3; break;
+            }
+
+            PlayerPrefs.SetInt(grantKey, 1);
+            PlayerPrefs.SetInt("BoosterUnlockClaimed" + index, 1);
+            changed = true;
+            Debug.Log($"[BOOSTER GRANT] Level={currentLevel} | Booster={index} | Grant=+3", this);
+            SetBoosterCount(index, 3);
+        }
+
+        if (PlayerPrefs.GetInt(tutorialKey, 0) != 1)
+        {
+            if (boosterUnlockPopup == null)
+                boosterUnlockPopup = FindObjectOfType<BoosterUnlockPopup>(true);
+
+            if (boosterUnlockPopup != null && boosterUnlockPopup.TryEnqueue(index))
+            {
+                PlayerPrefs.SetInt(tutorialKey, 1);
+                PlayerPrefs.Save();
+                Debug.Log($"[BOOSTER TUTORIAL] QUEUED | Level={currentLevel} | Booster={index} | Popup={boosterUnlockPopup.name}", this);
+            }
+            else
+            {
+                Debug.LogError($"[BOOSTER TUTORIAL] FAILED | Level={currentLevel} | Booster={index} | Popup={(boosterUnlockPopup != null ? boosterUnlockPopup.name : "NULL")} | TutorialFlag={PlayerPrefs.GetInt(tutorialKey, 0)}", this);
+            }
+        }
+
+        return changed;
+    }
+
+    private void SetBoosterCount(int index, int value)
+    {
+        switch (index)
+        {
+            case 1: booster1 = value; break;
+            case 2: booster2 = value; break;
+            case 3: booster3 = value; break;
+            case 4: booster4 = value; break;
+        }
+        SaveBoosterData();
+        RefreshUI();
     }
 
     private void SaveBoosterData()
@@ -82,533 +293,351 @@ public class BoosterManager : MonoBehaviour
         PlayerPrefs.Save();
     }
 
-    private void UpdateBoosterUnlockByLevel()
-    {
-        int currentLevel = GetLevelFromText();
-
-        disable1.gameObject.SetActive(currentLevel < 2);
-        disable2.gameObject.SetActive(currentLevel < 3);
-        disable3.gameObject.SetActive(currentLevel < 8);
-        disable4.gameObject.SetActive(currentLevel < 20);
-    }
-
-    private void UpdateBoosterAvailabilityByMap()
+    private int GetLevelFromText()
     {
         if (levelLoader == null)
-        {
             levelLoader = FindObjectOfType<LevelLoader>();
-            if (levelLoader == null) return;
-        }
 
-        LevelData currentLevelData = levelLoader.GetCurrentLevelData();
+        // LevelLoader.currentLevel is authoritative and initialized in Awake,
+        // so this does not depend on Unity Start execution order.
+        if (levelLoader != null)
+            return levelLoader.currentLevel;
 
-        if (currentLevelData == null || currentLevelData.booster == null)
+        if (levelText != null && !string.IsNullOrEmpty(levelText.text))
         {
-            hasRandomTripleClear = false;
-            hasShuffle = false;
-            hasFoodPurge = false;
-            hasFlameBooster = false;
-            return;
+            string value = levelText.text.Replace("Lv.", "").Trim();
+            if (int.TryParse(value, out int level)) return level;
         }
+        return 1;
+    }
 
-        hasRandomTripleClear = currentLevelData.booster.Any(b => b.type == "RandomTripleClear");
-        hasShuffle = currentLevelData.booster.Any(b => b.type == "Shuffle");
-        hasFoodPurge = currentLevelData.booster.Any(b => b.type == "FoodPurge");
-        hasFlameBooster = currentLevelData.booster.Any(b => b.type == "FlameBooster");
+    private bool CanUse(int index)
+    {
+        int level = GetLevelFromText();
+        switch (index)
+        {
+            case 1: return level >= 3 && hasRandomTripleClear && booster1 > 0;
+            case 2: return level >= 6 && hasShuffle && booster2 > 0;
+            case 3: return level >= 10 && hasFoodPurge && booster3 > 0;
+            case 4: return level >= 16 && booster4 > 0;
+            default: return false;
+        }
+    }
 
-        if (disable1 != null) disable1.gameObject.SetActive(!hasRandomTripleClear);
-        if (disable2 != null) disable2.gameObject.SetActive(!hasShuffle);
-        if (disable3 != null) disable3.gameObject.SetActive(!hasFoodPurge);
-        if (disable4 != null) disable4.gameObject.SetActive(!hasFlameBooster);
+    private void RefreshAvailability()
+    {
+        if (levelLoader == null) levelLoader = FindObjectOfType<LevelLoader>();
+        if (scoreManager == null) scoreManager = FindObjectOfType<ScoreManager>();
+
+        LevelData data = levelLoader != null ? levelLoader.GetCurrentLevelData() : null;
+        hasRandomTripleClear = data != null && data.booster != null &&
+            data.booster.Any(b => b.type == "RandomTripleClear");
+        hasShuffle = data != null && data.booster != null &&
+            data.booster.Any(b => b.type == "Shuffle");
+        hasFoodPurge = data != null && data.booster != null &&
+            data.booster.Any(b => b.type == "FoodPurge");
+        hasFlameBooster = data != null && data.booster != null &&
+            data.booster.Any(b => b.type == "FlameBooster");
+
+        // The grey/disabled overlay represents UNLOCK PROGRESSION only.
+        // Map availability is checked by CanUse() and must not hide an unlocked
+        // booster count or its '+' purchase indicator.
+        int currentLevel = GetLevelFromText();
+        if (disable1 != null) disable1.gameObject.SetActive(currentLevel < 3);
+        if (disable2 != null) disable2.gameObject.SetActive(currentLevel < 6);
+        if (disable3 != null) disable3.gameObject.SetActive(currentLevel < 10);
+        if (disable4 != null) disable4.gameObject.SetActive(currentLevel < 16);
     }
 
     private void RefreshUI()
     {
-        UpdateBoosterText();
-        UpdateBoosterButtons();
+        UpdateBoosterVisual(1, booster1, number1, boosterText1, plusImage1);
+        UpdateBoosterVisual(2, booster2, number2, boosterText2, plusImage2);
+        UpdateBoosterVisual(3, booster3, number3, boosterText3, plusImage3);
+        UpdateBoosterVisual(4, booster4, number4, boosterText4, plusImage4);
     }
 
-    private void UpdateBoosterText()
+    private void UpdateBoosterVisual(int index, int count, GameObject numberObject,
+        TMP_Text countText, Image plusImage)
     {
-        if (boosterText1 != null) boosterText1.text = booster1.ToString();
-        if (boosterText2 != null) boosterText2.text = booster2.ToString();
-        if (boosterText3 != null) boosterText3.text = booster3.ToString();
-        if (boosterText4 != null) boosterText4.text = booster4.ToString();
-    }
+        // The count label is always assigned its current value. Its parent is
+        // enabled only when the booster has a positive amount.
+        if (countText != null)
+            countText.text = Mathf.Max(0, count).ToString();
 
-    private void UpdateBoosterButtons()
-    {
-        SetBoosterUI(booster1, number1, plusImage1);
-        SetBoosterUI(booster2, number2, plusImage2);
-        SetBoosterUI(booster3, number3, plusImage3);
-        SetBoosterUI(booster4, number4, plusImage4);
-    }
-
-    private void SetBoosterUI(int boosterCount, GameObject numberObject, Image plusImage)
-    {
-        bool hasBooster = boosterCount > 0;
-
-        if (numberObject != null)
-            numberObject.SetActive(hasBooster);
+        bool hasCount = count > 0;
 
         if (plusImage != null)
-            plusImage.gameObject.SetActive(!hasBooster);
-    }
-
-    private int GetLevelFromText()
-    {
-        if (levelText == null || string.IsNullOrEmpty(levelText.text))
-            return 1;
-
-        string levelString = levelText.text.Replace("Lv.", "").Trim();
-
-        if (int.TryParse(levelString, out int level))
-            return level;
-
-        return 1;
-    }
-
-    private bool IsSlotBlockedByFoodLock(TrayFoodSlot slot)
-    {
-        if (slot == null) return false;
-
-        Transform trayTransform = slot.transform.parent;
-        if (trayTransform == null) return false;
-
-        FoodLockController foodLock = trayTransform.GetComponentInChildren<FoodLockController>();
-        if (foodLock != null && foodLock.IsLocked())
         {
-            return true;
+            // BoosterPlus is the parent of Available. Keep this GameObject
+            // active at all times; only toggle its Image component.
+            // Explicit SetActive(true) also recovers objects left inactive
+            // by an older BoosterManager version.
+            if (!plusImage.gameObject.activeSelf)
+                plusImage.gameObject.SetActive(true);
+
+            plusImage.enabled = !hasCount;
         }
 
+        if (numberObject != null)
+            numberObject.SetActive(hasCount);
+
+        if (countText == null || numberObject == null || plusImage == null)
+        {
+            Debug.LogWarning(
+                $"[BOOSTER UI REF] Booster{index} | Count={count} | " +
+                $"NumberParent={(numberObject != null ? numberObject.name : "MISSING")} | " +
+                $"CountText={(countText != null ? countText.name : "MISSING")} | " +
+                $"PlusImage={(plusImage != null ? plusImage.name : "MISSING")}", this);
+        }
+
+        Debug.Log(
+            $"[BOOSTER UI STATE] Booster{index} | Count={count} | " +
+            $"AvailableActive={(numberObject != null && numberObject.activeSelf)} | " +
+            $"Text={(countText != null ? countText.text : "NULL")} | " +
+            $"PlusImageEnabled={(plusImage != null && plusImage.enabled)} | " +
+            $"PlusObjectActive={(plusImage != null && plusImage.gameObject.activeInHierarchy)}", this);
+    }
+
+    private bool IsPlaying()
+    {
+        if (scoreManager == null) scoreManager = FindObjectOfType<ScoreManager>();
+        return scoreManager == null || scoreManager.IsGameActive();
+    }
+
+    private bool IsTrayLocked(TrayManager tray)
+    {
+        if (tray == null) return true;
+        foreach (FoodLockController locked in tray.GetComponentsInChildren<FoodLockController>(true))
+            if (locked != null && locked.IsLocked()) return true;
+
+        // HardLock has no known component API; active child objects named HardLock block targeting.
+        foreach (Transform child in tray.GetComponentsInChildren<Transform>(true))
+            if (child.name == "HardLock" && child.gameObject.activeInHierarchy) return true;
         return false;
     }
 
-    // ==================== CLASS ĐỂ LƯU THÔNG TIN FOOD SLOT ====================
-    private class FoodItemInfo
+    private bool IsSlotBlockedByLock(TrayFoodSlot slot)
     {
-        public TrayFoodSlot slot;      // Cho visible items
-        public SpriteRenderer spriteRenderer; // Cho hidden items (trong PlateFood)
-        public Transform parent;        // Để biết vị trí
-        public bool isHidden;           // true nếu là hidden, false nếu là visible
-        public TrayManager tray;        // Tray cha (để check tray state sau khi shuffle)
+        return slot == null || IsTrayLocked(slot.GetTray()) || (slot.GetComponent<IceCell>() != null && slot.GetComponent<IceCell>().IsFrozen);
     }
 
-    // ==================== BOOSTER 1: RandomTripleClear ====================
+    private List<TrayFoodSlot> GetEligibleVisibleSlots()
+    {
+        List<TrayFoodSlot> results = new List<TrayFoodSlot>();
+        foreach (TrayFoodSlot slot in FindObjectsOfType<TrayFoodSlot>())
+            if (slot != null && !slot.IsEmpty() && !IsSlotBlockedByLock(slot)) results.Add(slot);
+        return results;
+    }
+
+    private void Spend(int index)
+    {
+        switch (index)
+        {
+            case 1: booster1--; break;
+            case 2: booster2--; break;
+            case 3: booster3--; break;
+            case 4: booster4--; break;
+        }
+        SaveBoosterData();
+        RefreshUI();
+    }
+
+    // BOOSTER 1: Automatically clear 3 identical VISIBLE foods (not under locks).
     public void OnBooster1Click()
     {
-        if (!hasRandomTripleClear)
+        if (isBusy || !IsPlaying() || !CanUse(1)) return;
+        pendingTarget = 0;
+        var groups = GetEligibleVisibleSlots().GroupBy(s => s.GetSprite())
+            .Where(g => g.Key != null && g.Count() >= 3).ToList();
+        if (groups.Count == 0)
         {
-            Debug.Log("RandomTripleClear không có trong map này!");
+            Debug.Log("[Booster1] No eligible triple of visible food.");
             return;
         }
-
-        if (booster1 <= 0)
-        {
-            Debug.Log("Không đủ booster 1!");
-            return;
-        }
-
-        if (scoreManager == null)
-            scoreManager = FindObjectOfType<ScoreManager>();
-
-        if (scoreManager != null && !scoreManager.IsGameActive())
-        {
-            Debug.Log("Game chưa bắt đầu hoặc đã kết thúc!");
-            return;
-        }
-
-        TrayFoodSlot[] allSlots = FindObjectsOfType<TrayFoodSlot>();
-
-        Dictionary<string, List<TrayFoodSlot>> foodGroups = new Dictionary<string, List<TrayFoodSlot>>();
-
-        foreach (TrayFoodSlot slot in allSlots)
-        {
-            if (slot == null) continue;
-            if (slot.IsEmpty()) continue;
-
-            if (IsSlotBlockedByFoodLock(slot))
-            {
-                Debug.Log($"Bỏ qua slot tại tray {slot.GetTray()?.name} vì đang bị FoodLock khóa");
-                continue;
-            }
-
-            Sprite sprite = slot.GetSprite();
-            if (sprite == null) continue;
-
-            string foodKey = sprite.name;
-
-            if (!foodGroups.ContainsKey(foodKey))
-                foodGroups[foodKey] = new List<TrayFoodSlot>();
-
-            foodGroups[foodKey].Add(slot);
-        }
-
-        List<string> validFoodTypes = new List<string>();
-        foreach (var kvp in foodGroups)
-        {
-            if (kvp.Value.Count >= 3)
-                validFoodTypes.Add(kvp.Key);
-        }
-
-        if (validFoodTypes.Count == 0)
-        {
-            Debug.Log("Không có loại thức ăn nào đủ 3 cái để clear!");
-            return;
-        }
-
-        string selectedFoodType = validFoodTypes[Random.Range(0, validFoodTypes.Count)];
-        List<TrayFoodSlot> slotsToClear = foodGroups[selectedFoodType];
-        List<TrayFoodSlot> selectedSlots = slotsToClear.Take(3).ToList();
-
-        booster1--;
-        SaveBoosterData();
-        RefreshUI();
-
-        StartCoroutine(HighlightAndClearSlots(selectedSlots));
-
-        if (scoreManager != null)
-            scoreManager.AddStep();
-
-        Debug.Log($"Used RandomTripleClear on food type: {selectedFoodType}, cleared {selectedSlots.Count} items");
+        var selected = groups[Random.Range(0, groups.Count)].Take(3).ToList();
+        StartCoroutine(ClearVisibleSlots(selected, 1));
     }
 
-    private System.Collections.IEnumerator HighlightAndClearSlots(List<TrayFoodSlot> slots)
+    private IEnumerator ClearVisibleSlots(List<TrayFoodSlot> slots, int boosterIndex)
     {
-        List<DragDropManager> dragDropManagers = new List<DragDropManager>();
-        List<Vector3> originalScales = new List<Vector3>();
-
+        isBusy = true;
+        // Only the sprite transform is scaled; avoid resetting drag state / positions.
+        Dictionary<Transform, Vector3> originalScales = new Dictionary<Transform, Vector3>();
         foreach (TrayFoodSlot slot in slots)
         {
-            if (slot == null) continue;
-
-            DragDropManager dragDrop = slot.GetComponentInChildren<DragDropManager>();
-            if (dragDrop != null)
-            {
-                dragDropManagers.Add(dragDrop);
-                originalScales.Add(dragDrop.transform.localScale);
-                dragDrop.transform.localScale = originalScales[originalScales.Count - 1] * 1.2f;
-            }
+            if (slot == null || slot.foodRenderer == null) continue;
+            Transform t = slot.foodRenderer.transform;
+            if (!originalScales.ContainsKey(t)) originalScales.Add(t, t.localScale);
+            t.localScale = originalScales[t] * highlightScale;
         }
+        yield return new WaitForSeconds(highlightDuration);
+        foreach (var kvp in originalScales)
+            if (kvp.Key != null) kvp.Key.localScale = kvp.Value;
 
-        yield return new WaitForSeconds(1.5f);
-
+        HashSet<TrayManager> affected = new HashSet<TrayManager>();
         foreach (TrayFoodSlot slot in slots)
         {
             if (slot == null) continue;
-
-            DragDropManager dragDrop = slot.GetComponentInChildren<DragDropManager>();
-            if (dragDrop != null)
-            {
-                dragDrop.ResetToOriginalPosition();
-            }
-
+            if (slot.GetTray() != null) affected.Add(slot.GetTray());
             slot.SetSprite(null);
-
-            TrayManager tray = slot.GetTray();
-            if (tray != null)
-                tray.CheckTrayState();
         }
-
-        for (int i = 0; i < dragDropManagers.Count; i++)
-        {
-            if (dragDropManagers[i] != null)
-            {
-                dragDropManagers[i].transform.localScale = originalScales[i];
-            }
-        }
+        Spend(boosterIndex);
+        foreach (TrayManager tray in affected)
+            if (tray != null) tray.CheckTrayState(false);
+        isBusy = false;
+        if (ScoreManager.Instance != null) ScoreManager.Instance.CheckForWin();
+        Debug.Log("[Booster1] Removed 3 matching visible foods.");
     }
 
-    // ==================== BOOSTER 2: Shuffle (cả visible và hidden) ====================
+    // BOOSTER 2: Shuffle visible foods and hidden PlateFoods, excluding locked trays.
     public void OnBooster2Click()
     {
-        if (!hasShuffle)
+        if (isBusy || !IsPlaying() || !CanUse(2)) return;
+        pendingTarget = 0;
+        if (!PerformFullShuffle())
         {
-            Debug.Log("Shuffle không có trong map này!");
+            Debug.Log("[Booster2] Not enough eligible foods for a meaningful shuffle.");
             return;
         }
-
-        if (booster2 <= 0)
-        {
-            Debug.Log("Không đủ booster 2!");
-            return;
-        }
-
-        if (scoreManager == null)
-            scoreManager = FindObjectOfType<ScoreManager>();
-
-        if (scoreManager != null && !scoreManager.IsGameActive())
-        {
-            Debug.Log("Game chưa bắt đầu hoặc đã kết thúc!");
-            return;
-        }
-
-        bool shuffleSuccess = PerformFullShuffle();
-
-        if (!shuffleSuccess)
-        {
-            Debug.Log("Không thể shuffle: không có đủ food items để hoán đổi!");
-            return;
-        }
-
-        booster2--;
-        SaveBoosterData();
-        RefreshUI();
-
-        Debug.Log("Used Shuffle booster! (đã shuffle cả visible và hidden)");
+        Spend(2);
+        Debug.Log("[Booster2] Shuffled visible and hidden foods.");
     }
 
     private bool PerformFullShuffle()
     {
-        List<FoodItemInfo> allFoodItems = new List<FoodItemInfo>();
-        List<Sprite> allSprites = new List<Sprite>();
+        List<FoodItemInfo> items = new List<FoodItemInfo>();
+        foreach (TrayFoodSlot slot in GetEligibleVisibleSlots())
+            items.Add(new FoodItemInfo { slot = slot, tray = slot.GetTray() });
 
-        // 1. Thu thập tất cả VISIBLE items (TrayFoodSlot)
-        TrayFoodSlot[] allSlots = FindObjectsOfType<TrayFoodSlot>();
-
-        foreach (TrayFoodSlot slot in allSlots)
+        // Only PlateFood under live TrayManagers: avoid DontDestroyOnLoad templates.
+        foreach (TrayManager tray in FindObjectsOfType<TrayManager>())
         {
-            if (slot == null) continue;
-            if (slot.IsEmpty()) continue;
-
-            // Skip slots blocked by FoodLock
-            if (IsSlotBlockedByFoodLock(slot))
+            if (IsTrayLocked(tray)) continue;
+            Transform plateCol = tray.transform.Find("PlateCol");
+            if (plateCol == null) continue;
+            foreach (Transform container in plateCol)
             {
-                Debug.Log($"Bỏ qua visible slot tại tray {slot.GetTray()?.name} vì đang bị FoodLock khóa");
-                continue;
-            }
-
-            Sprite sprite = slot.GetSprite();
-            if (sprite == null) continue;
-
-            FoodItemInfo info = new FoodItemInfo();
-            info.slot = slot;
-            info.spriteRenderer = null;
-            info.parent = slot.transform;
-            info.isHidden = false;
-            info.tray = slot.GetTray();
-
-            allFoodItems.Add(info);
-            allSprites.Add(sprite);
-        }
-
-        // 2. Thu thập tất cả HIDDEN items (trong PlateContainer -> PlateFood)
-        // Tìm tất cả các PlateFood trong scene
-        Transform[] allTransforms = FindObjectsOfType<Transform>(true);
-
-        foreach (Transform t in allTransforms)
-        {
-            if (t.name == "PlateFood" && t.childCount > 0)
-            {
-                // PlateFood có 1 child là SpriteRenderer (hoặc Image)
-                SpriteRenderer sr = t.GetComponentInChildren<SpriteRenderer>();
-                if (sr != null && sr.sprite != null)
+                if (!container.gameObject.activeInHierarchy) continue;
+                foreach (Transform t in container.GetComponentsInChildren<Transform>(true))
                 {
-                    // Kiểm tra xem có bị FoodLock ảnh hưởng không?
-                    // Hidden items nằm trong PlateContainer, cần check Tray cha
-                    Transform current = t.parent;
-                    Transform trayTransform = null;
-                    while (current != null)
-                    {
-                        if (current.name.Contains("Tray") && current.parent != null && current.parent.name.Contains("TrayRow"))
-                        {
-                            trayTransform = current;
-                            break;
-                        }
-                        current = current.parent;
-                    }
-
-                    // Check FoodLock trên tray này
-                    bool isBlocked = false;
-                    if (trayTransform != null)
-                    {
-                        FoodLockController foodLock = trayTransform.GetComponentInChildren<FoodLockController>();
-                        if (foodLock != null && foodLock.IsLocked())
-                        {
-                            isBlocked = true;
-                            Debug.Log($"Bỏ qua hidden item tại {trayTransform.name} vì đang bị FoodLock khóa");
-                        }
-                    }
-
-                    if (!isBlocked)
-                    {
-                        FoodItemInfo info = new FoodItemInfo();
-                        info.slot = null;
-                        info.spriteRenderer = sr;
-                        info.parent = t;
-                        info.isHidden = true;
-                        info.tray = trayTransform?.GetComponent<TrayManager>();
-
-                        allFoodItems.Add(info);
-                        allSprites.Add(sr.sprite);
-                    }
+                    if (t.name != "PlateFood") continue;
+                    SpriteRenderer sr = t.GetComponentInChildren<SpriteRenderer>(true);
+                    IceCell ice = t.GetComponent<IceCell>();
+                    if (sr != null && sr.enabled && sr.sprite != null && (ice == null || !ice.IsFrozen))
+                        items.Add(new FoodItemInfo { spriteRenderer = sr, tray = tray });
                 }
             }
         }
+        if (items.Count < 2) return false;
 
-        // Need at least 2 items to shuffle
-        if (allFoodItems.Count < 2)
+        List<Sprite> sprites = items.Select(i => i.Sprite).ToList();
+        // Fisher-Yates. Retry a few times to avoid a shuffle that leaves items unchanged.
+        bool changed = false;
+        for (int attempt = 0; attempt < 12; attempt++)
         {
-            Debug.Log($"Không đủ items để shuffle: chỉ có {allFoodItems.Count} items");
-            return false;
-        }
-
-        // Store DragDropManager references for visible items (for animation)
-        List<DragDropManager> dragDropManagers = new List<DragDropManager>();
-        List<Vector3> originalScales = new List<Vector3>();
-
-        // Shuffle the sprites list (Fisher-Yates)
-        for (int i = 0; i < allSprites.Count; i++)
-        {
-            int randomIndex = Random.Range(i, allSprites.Count);
-            Sprite temp = allSprites[i];
-            allSprites[i] = allSprites[randomIndex];
-            allSprites[randomIndex] = temp;
-        }
-
-        // Apply shuffled sprites back to items
-        for (int i = 0; i < allFoodItems.Count; i++)
-        {
-            FoodItemInfo info = allFoodItems[i];
-            Sprite newSprite = allSprites[i];
-
-            if (info.isHidden)
+            for (int i = sprites.Count - 1; i > 0; i--)
             {
-                // Hidden item: update SpriteRenderer
-                if (info.spriteRenderer != null)
-                {
-                    info.spriteRenderer.sprite = newSprite;
-                    // Nếu sprite null thì disable, enable nếu có sprite
-                    info.spriteRenderer.enabled = (newSprite != null);
-                }
+                int j = Random.Range(0, i + 1);
+                Sprite temp = sprites[i]; sprites[i] = sprites[j]; sprites[j] = temp;
             }
-            else
-            {
-                // Visible item: update TrayFoodSlot
-                if (info.slot != null)
-                {
-                    // Get DragDropManager for animation
-                    DragDropManager dragDrop = info.slot.GetComponentInChildren<DragDropManager>();
-                    if (dragDrop != null)
-                    {
-                        dragDropManagers.Add(dragDrop);
-                        originalScales.Add(dragDrop.transform.localScale);
-                        dragDrop.transform.localScale = originalScales[originalScales.Count - 1] * 1.2f;
-                    }
-
-                    info.slot.SetSprite(newSprite);
-                }
-            }
+            changed = false;
+            for (int i = 0; i < items.Count; i++)
+                if (items[i].Sprite != sprites[i]) { changed = true; break; }
+            if (changed) break;
         }
+        if (!changed) return false;
 
-        // Check tray states after shuffle (có thể có tray hoàn thành sau khi shuffle)
-        HashSet<TrayManager> traysToCheck = new HashSet<TrayManager>();
-        foreach (FoodItemInfo info in allFoodItems)
-        {
-            if (info.tray != null)
-                traysToCheck.Add(info.tray);
-        }
-
-        foreach (TrayManager tray in traysToCheck)
-        {
-            if (tray != null)
-                tray.CheckTrayState();
-        }
-
-        // Start coroutine to restore scales after animation
-        StartCoroutine(RestoreDragDropScales(dragDropManagers, originalScales));
-
-        Debug.Log($"Shuffle completed: shuffled {allFoodItems.Count} items (visible + hidden)");
+        for (int i = 0; i < items.Count; i++) items[i].SetSprite(sprites[i]);
+        HashSet<TrayManager> affected = new HashSet<TrayManager>();
+        foreach (FoodItemInfo info in items)
+            if (info.tray != null) affected.Add(info.tray);
+        foreach (TrayManager tray in affected)
+            tray.CheckTrayState(false);
         return true;
     }
 
-    private System.Collections.IEnumerator RestoreDragDropScales(List<DragDropManager> dragDropManagers, List<Vector3> originalScales)
-    {
-        yield return new WaitForSeconds(0.5f);
-
-        for (int i = 0; i < dragDropManagers.Count; i++)
-        {
-            if (dragDropManagers[i] != null)
-            {
-                dragDropManagers[i].transform.localScale = originalScales[i];
-            }
-        }
-    }
-
-    // ==================== BOOSTER 3: FoodPurge (TODO) ====================
+    // BOOSTER 3: Tap booster, then tap a visible food. Remove ALL visible
+    // foods of that sprite in unlocked trays. Do not touch hidden PlateFoods.
     public void OnBooster3Click()
     {
-        if (!hasFoodPurge)
-        {
-            Debug.Log("FoodPurge không có trong map này!");
-            return;
-        }
-
-        if (booster3 <= 0)
-        {
-            Debug.Log("Không đủ booster 3!");
-            return;
-        }
-
-        Debug.Log("FoodPurge chưa được implement!");
+        if (isBusy || !IsPlaying() || !CanUse(3)) return;
+        pendingTarget = 3;
+        targetCanStartOnFrame = Time.frameCount + 1;
+        Debug.Log("[Booster3] Select a visible food to purge its type.");
     }
 
-    // ==================== BOOSTER 4: FlameBooster (TODO) ====================
+    private IEnumerator UseFoodPurge(Sprite targetSprite)
+    {
+        if (targetSprite == null) yield break;
+        List<TrayFoodSlot> matches = GetEligibleVisibleSlots()
+            .Where(s => s.GetSprite() == targetSprite).ToList();
+        if (matches.Count == 0) yield break;
+        yield return StartCoroutine(ClearVisibleSlots(matches, 3));
+        Debug.Log($"[Booster3] Purged all visible {targetSprite.name}: {matches.Count} items.");
+    }
+
+    // BOOSTER 4: Instantly completes the currently active Shipper order.
     public void OnBooster4Click()
     {
-        if (!hasFlameBooster)
+        Debug.Log($"[Booster4][CLICK] Button invoked | busy={isBusy} | playing={IsPlaying()} " +
+                  $"| level={GetLevelFromText()} | boosterCount={booster4} | " +
+                  $"hasFlameBooster={hasFlameBooster} | pendingTarget={pendingTarget}");
+
+        if (isBusy)
         {
-            Debug.Log("FlameBooster không có trong map này!");
+            Debug.LogWarning("[Booster4][BLOCKED] isBusy is TRUE.");
+            return;
+        }
+        if (!IsPlaying())
+        {
+            Debug.LogWarning("[Booster4][BLOCKED] Game is not in Playing state.");
+            return;
+        }
+        if (!CanUse(4))
+        {
+            Debug.LogWarning($"[Booster4][BLOCKED] CanUse(4)=false | level={GetLevelFromText()} " +
+                             $"| requiresLevel=16 | hasFlameBooster={hasFlameBooster} | boosterCount={booster4}");
             return;
         }
 
-        if (booster4 <= 0)
+        if (shipperManager == null)
         {
-            Debug.Log("Không đủ booster 4!");
+            Debug.Log("[Booster4] Inspector reference is NULL. Searching scene objects...");
+            shipperManager = FindObjectOfType<ShipperManager>(true);
+        }
+        if (shipperManager == null)
+        {
+            Debug.LogError("[Booster4][FAILED] No ShipperManager component found in the loaded scene.");
             return;
         }
 
-        Debug.Log("FlameBooster chưa được implement!");
+        Debug.Log("[Booster4] ShipperManager found. Calling CompleteCurrentOrderInstantly()...");
+        bool completed = shipperManager.CompleteCurrentOrderInstantly();
+        if (!completed)
+        {
+            Debug.LogWarning("[Booster4][FAILED] ShipperManager returned FALSE. There is no active order.");
+            return;
+        }
+
+        pendingTarget = 0;
+        Spend(4);
+        RefreshUI();
+        Debug.Log($"[Booster4][SUCCESS] Active Shipper order completed. Remaining booster count={booster4}");
     }
 
-    // ==================== Add Booster Methods ====================
-    public void AddBooster1(int amount)
-    {
-        booster1 += amount;
-        SaveBoosterData();
-        RefreshUI();
-    }
-
-    public void AddBooster2(int amount)
-    {
-        booster2 += amount;
-        SaveBoosterData();
-        RefreshUI();
-    }
-
-    public void AddBooster3(int amount)
-    {
-        booster3 += amount;
-        SaveBoosterData();
-        RefreshUI();
-    }
-
-    public void AddBooster4(int amount)
-    {
-        booster4 += amount;
-        SaveBoosterData();
-        RefreshUI();
-    }
+    public void AddBooster1(int amount) { booster1 = Mathf.Max(0, booster1 + amount); SaveBoosterData(); RefreshUI(); }
+    public void AddBooster2(int amount) { booster2 = Mathf.Max(0, booster2 + amount); SaveBoosterData(); RefreshUI(); }
+    public void AddBooster3(int amount) { booster3 = Mathf.Max(0, booster3 + amount); SaveBoosterData(); RefreshUI(); }
+    public void AddBooster4(int amount) { booster4 = Mathf.Max(0, booster4 + amount); SaveBoosterData(); RefreshUI(); }
 
     [ContextMenu("Reset All Boosters to 10")]
     public void ResetAllBoosters()
     {
-        booster1 = 10;
-        booster2 = 10;
-        booster3 = 10;
-        booster4 = 10;
+        booster1 = booster2 = booster3 = booster4 = 10;
+        pendingTarget = 0;
         SaveBoosterData();
         RefreshUI();
-        Debug.Log("All boosters reset to 10!");
+        Debug.Log("[Booster] All boosters reset to 10.");
     }
 }
